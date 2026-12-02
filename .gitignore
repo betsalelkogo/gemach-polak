@@ -1,0 +1,11 @@
+node_modules
+.next
+*.tsbuildinfo
+.env
+.env.*
+data/db.json
+data/secret
+public/uploads/*
+!public/uploads/.gitkeep
+*.log
+.DS_Store
