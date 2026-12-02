@@ -56,6 +56,7 @@ export function AdminDashboard() {
   const [loginError, setLoginError] = useState("");
   const [data, setData] = useState<Payload | null>(null);
   const [tab, setTab] = useState<Tab>("alerts");
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [popup, setPopup] = useState<Loan | null>(null);
   const [checked, setChecked] = useState(false);
@@ -158,44 +159,31 @@ export function AdminDashboard() {
     await load();
   }
 
-  async function saveProduct(form: HTMLFormElement, id?: string) {
+  async function saveProduct(form: FormData, id?: string): Promise<Product | null> {
     setError("");
     const res = await fetch(id ? `/api/admin/products/${id}` : "/api/admin/products", {
       method: id ? "PATCH" : "POST",
-      body: new FormData(form),
+      body: form,
     });
-    const body = await res.json();
+    const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(body.error || "שמירת המוצר נכשלה");
-      return;
+      return null;
     }
-    if (!id) form.reset();
     await load();
+    return (body.product as Product) ?? null;
   }
 
   async function removeProduct(id: string) {
     if (!window.confirm("למחוק את המוצר? היסטוריית ההשאלות תישמר.")) return;
+    setError("");
     const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
-    const body = await res.json();
+    const body = await res.json().catch(() => ({}));
     if (!res.ok) {
       setError(body.error || "המחיקה נכשלה");
       return;
     }
-    await load();
-  }
-
-  async function toggleAvailable(product: Product) {
-    const form = new FormData();
-    form.set("name", product.name);
-    form.set("details", product.details);
-    form.set("price", String(product.price));
-    form.set("available", product.available ? "false" : "true");
-    const res = await fetch(`/api/admin/products/${product.id}`, { method: "PATCH", body: form });
-    const body = await res.json();
-    if (!res.ok) {
-      setError(body.error || "עדכון הזמינות נכשל");
-      return;
-    }
+    setEditing((current) => (current === id ? null : current));
     await load();
   }
 
@@ -267,63 +255,44 @@ export function AdminDashboard() {
       )}
 
       {tab === "products" && data && (
-        <section className="grid" style={{ alignItems: "start" }}>
-          <form className="panel" onSubmit={(event) => { event.preventDefault(); void saveProduct(event.currentTarget); }}>
-            <h2>מוצר חדש</h2>
-            <label className="field"><span>שם</span><input name="name" required /></label>
-            <label className="field"><span>פירוט</span><textarea name="details" /></label>
-            <label className="field">
-              <span>כשרות</span>
-              <select name="kashrut" defaultValue="">
-                <option value="">בלי סימון</option>
-                <option value="בשרי">בשרי</option>
-                <option value="חלבי">חלבי</option>
-                <option value="פרווה">פרווה</option>
-              </select>
-            </label>
-            <label className="field"><span>הוראות הפעלה</span><textarea name="instructions" /></label>
-            <label className="field"><span>מחיר השאלה בשקלים</span><input name="price" type="number" min="0" step="1" required /></label>
-            <label className="field">
-              <span>זמינות</span>
-              <select name="available" defaultValue="true">
-                <option value="true">זמין לשריון</option>
-                <option value="false">לא זמין</option>
-              </select>
-            </label>
-            <label className="field"><span>תמונה</span><input name="image" type="file" accept="image/*" /></label>
-            <button className="btn primary">הוספה</button>
-          </form>
-          <div>
-            {data.products.map((product) => (
-              <form key={product.id} className="editor" onSubmit={(event) => { event.preventDefault(); void saveProduct(event.currentTarget, product.id); }}>
-                <div className="split">
-                  <strong>{stateOf(product, data.loans)}</strong>
-                  <button className="btn" type="button" onClick={() => void toggleAvailable(product)}>
-                    {product.available ? "סימון כלא זמין" : "סימון כזמין"}
-                  </button>
-                </div>
-                <label className="field"><span>שם</span><input name="name" defaultValue={product.name} required /></label>
-                <label className="field"><span>פירוט</span><textarea name="details" defaultValue={product.details} /></label>
-                <label className="field">
-                  <span>כשרות</span>
-                  <select name="kashrut" defaultValue={product.kashrut || ""}>
-                    <option value="">בלי סימון</option>
-                    <option value="בשרי">בשרי</option>
-                    <option value="חלבי">חלבי</option>
-                    <option value="פרווה">פרווה</option>
-                  </select>
-                </label>
-                <label className="field"><span>הוראות הפעלה</span><textarea name="instructions" defaultValue={product.instructions || ""} /></label>
-                <label className="field"><span>מחיר השאלה</span><input name="price" type="number" min="0" defaultValue={product.price} required /></label>
-                {product.image && <img className="thumb" src={product.image} alt="" />}
-                <label className="field"><span>החלפת תמונה</span><input name="image" type="file" accept="image/*" /></label>
-                <div className="row">
-                  <button className="btn primary" type="submit">שמירה</button>
-                  <button className="btn-danger" type="button" onClick={() => void removeProduct(product.id)}>מחיקה</button>
-                </div>
-              </form>
-            ))}
-          </div>
+        <section>
+          {editing === "new" ? (
+            <ProductForm
+              onCancel={() => setEditing(null)}
+              onSubmit={(form) => saveProduct(form)}
+              onDone={() => setEditing(null)}
+            />
+          ) : (
+            <button className="btn" type="button" style={{ marginBottom: 12 }} onClick={() => setEditing("new")}>מוצר חדש</button>
+          )}
+          {data.products.map((product) => {
+            const open = editing === product.id;
+            return (
+              <div key={product.id}>
+                <button
+                  type="button"
+                  className="product-pick"
+                  aria-expanded={open}
+                  onClick={() => setEditing(open ? null : product.id)}
+                >
+                  {product.image ? <img className="thumb" src={product.image} alt="" /> : <span className="ph">{product.name.slice(0, 1)}</span>}
+                  <span>
+                    <strong>{product.name}</strong>
+                    <span className="fine">{formatMoney(product.price)} · {stateOf(product, data.loans)}</span>
+                  </span>
+                </button>
+                {open && (
+                  <ProductForm
+                    product={product}
+                    onCancel={() => setEditing(null)}
+                    onSubmit={(form) => saveProduct(form, product.id)}
+                    onDelete={() => removeProduct(product.id)}
+                  />
+                )}
+              </div>
+            );
+          })}
+          {data.products.length === 0 && <p>עדיין אין מוצרים.</p>}
         </section>
       )}
 
@@ -377,6 +346,113 @@ export function AdminDashboard() {
       )}
       </main>
     </>
+  );
+}
+
+function ProductForm({
+  product,
+  onSubmit,
+  onCancel,
+  onDelete,
+  onDone,
+}: {
+  product?: Product;
+  onSubmit: (form: FormData) => Promise<Product | null>;
+  onCancel: () => void;
+  onDelete?: () => Promise<void> | void;
+  onDone?: () => void;
+}) {
+  const [name, setName] = useState(product?.name ?? "");
+  const [details, setDetails] = useState(product?.details ?? "");
+  const [kashrut, setKashrut] = useState(product?.kashrut ?? "");
+  const [instructions, setInstructions] = useState(product?.instructions ?? "");
+  const [price, setPrice] = useState(product ? String(product.price) : "");
+  const [available, setAvailable] = useState(product ? product.available : true);
+  const [image, setImage] = useState(product?.image ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fileKey, setFileKey] = useState(0);
+
+  useEffect(() => {
+    if (!file) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    const form = new FormData();
+    form.set("name", name.trim());
+    form.set("details", details.trim());
+    form.set("kashrut", kashrut);
+    form.set("instructions", instructions.trim());
+    form.set("price", price);
+    form.set("available", available ? "true" : "false");
+    if (file && file.size > 0) form.set("image", file);
+    const saved = await onSubmit(form);
+    setBusy(false);
+    if (!saved) return;
+    setName(saved.name);
+    setDetails(saved.details ?? "");
+    setKashrut(saved.kashrut ?? "");
+    setInstructions(saved.instructions ?? "");
+    setPrice(String(saved.price));
+    setAvailable(saved.available);
+    setImage(saved.image ?? "");
+    setFile(null);
+    setFileKey((value) => value + 1);
+    onDone?.();
+  }
+
+  const shown = preview || image;
+
+  return (
+    <form className="editor" onSubmit={(event) => void submit(event)}>
+      <h2>{product ? product.name : "מוצר חדש"}</h2>
+      <label className="field"><span>שם</span><input value={name} onChange={(event) => setName(event.target.value)} required /></label>
+      <label className="field"><span>פירוט</span><textarea value={details} onChange={(event) => setDetails(event.target.value)} /></label>
+      <label className="field">
+        <span>כשרות</span>
+        <select value={kashrut} onChange={(event) => setKashrut(event.target.value as Product["kashrut"])}>
+          <option value="">בלי סימון</option>
+          <option value="בשרי">בשרי</option>
+          <option value="חלבי">חלבי</option>
+          <option value="פרווה">פרווה</option>
+        </select>
+      </label>
+      <label className="field"><span>הוראות הפעלה</span><textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} /></label>
+      <label className="field"><span>מחיר השאלה בשקלים</span><input type="number" min="0" step="1" value={price} onChange={(event) => setPrice(event.target.value)} required /></label>
+      <label className="field">
+        <span>זמינות</span>
+        <select value={available ? "true" : "false"} onChange={(event) => setAvailable(event.target.value === "true")}>
+          <option value="true">זמין לשריון</option>
+          <option value="false">לא זמין</option>
+        </select>
+      </label>
+      {shown ? <img className="thumb" src={shown} alt="" /> : null}
+      <label className="field">
+        <span>{product?.image || image ? "החלפת תמונה" : "תמונה"}</span>
+        <input
+          key={fileKey}
+          type="file"
+          accept="image/*"
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+        />
+      </label>
+      {file ? <p className="fine">התמונה החדשה תופיע ברשימה אחרי שמירה. בלי קובץ חדש, התמונה הקיימת נשארת.</p> : null}
+      <div className="row">
+        <button className="btn primary" type="submit" disabled={busy}>{busy ? "שומרים..." : product ? "שמירה" : "הוספה"}</button>
+        <button className="btn" type="button" onClick={onCancel}>סגירה</button>
+        {onDelete ? <button className="btn-danger" type="button" disabled={busy} onClick={() => void onDelete()}>מחיקה</button> : null}
+      </div>
+    </form>
   );
 }
 

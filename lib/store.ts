@@ -406,19 +406,22 @@ export function makeCode() {
 
 const IMAGE_EXT: Record<string, string> = {
   "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/pjpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
-  "image/heic": ".heic",
-  "image/heif": ".heif",
 };
 
 export async function saveImage(file: File) {
   const extFromName = path.extname(file.name || "").toLowerCase();
   const known = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"];
   const ext = IMAGE_EXT[file.type] || (known.includes(extFromName) ? extFromName : "");
+  if (ext === ".heic" || ext === ".heif" || file.type === "image/heic" || file.type === "image/heif") {
+    throw new Error("הדפדפן לא מציג תמונות HEIC. שמרו את התמונה כ־JPG או PNG ונסו שוב.");
+  }
   if (!ext) {
-    throw new Error("יש להעלות קובץ תמונה");
+    throw new Error("יש להעלות קובץ תמונה, JPG או PNG");
   }
   if (file.size <= 0) {
     throw new Error("התמונה ריקה");

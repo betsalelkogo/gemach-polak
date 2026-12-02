@@ -344,6 +344,38 @@ input:focus, textarea:focus, select:focus {
   background: var(--card);
   margin-bottom: 8px;
 }
+.product-pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  margin: 0 0 8px;
+  color: inherit;
+  font: inherit;
+}
+.product-pick strong { display: block; font-size: 16px; }
+.product-pick .fine { margin: 0; }
+.product-pick .thumb,
+.product-pick .ph {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.product-pick .ph {
+  display: grid;
+  place-items: center;
+  background: #e7e1d6;
+  font-weight: 800;
+  color: var(--navy);
+}
+.product-pick[aria-expanded="true"] { border-color: var(--navy); margin-bottom: 0; }
 .loan header, .split {
   display: flex;
   justify-content: space-between;
