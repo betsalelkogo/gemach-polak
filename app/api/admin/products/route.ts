@@ -1,5 +1,6 @@
 import { isAdminRequest, jsonError } from "@/lib/auth";
-import { presentSettings, saveImage, viewDb, withDb } from "@/lib/store";
+import { saveProductImage } from "@/lib/photos";
+import { presentSettings, viewDb, withDb } from "@/lib/store";
 import type { Kashrut } from "@/lib/types";
 
 const KASHRUT = new Set<Kashrut>(["", "בשרי", "חלבי", "פרווה"]);
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   const file = form.get("image");
   if (file instanceof File && file.size > 0) {
     try {
-      image = await saveImage(file);
+      image = await saveProductImage(file);
     } catch (error) {
       return jsonError(error instanceof Error ? error.message : "העלאת התמונה נכשלה", 400);
     }

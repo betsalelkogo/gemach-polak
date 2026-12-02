@@ -62,13 +62,13 @@ export function AdminDashboard() {
   const [checked, setChecked] = useState(false);
   const [toast, setToast] = useState("");
   const seen = useRef<Set<string> | null>(null);
-  const flight = useRef(false);
+  const loadGen = useRef(0);
 
   const load = useCallback(async () => {
-    if (flight.current) return;
-    flight.current = true;
+    const gen = ++loadGen.current;
     try {
     const res = await fetch("/api/admin/products", { cache: "no-store" });
+    if (gen !== loadGen.current) return;
     if (res.status === 401) {
       setAuthed(false);
       setData(null);
@@ -76,6 +76,7 @@ export function AdminDashboard() {
     }
     if (!res.ok) return;
     const payload = (await res.json()) as Payload;
+    if (gen !== loadGen.current) return;
     setData(payload);
     setAuthed(true);
     const pending = payload.loans.filter((loan) => loan.status === "pending_payment");
@@ -104,8 +105,8 @@ export function AdminDashboard() {
         });
       }
     }
-    } finally {
-      flight.current = false;
+    } catch {
+      if (gen !== loadGen.current) return;
     }
   }, []);
 
@@ -170,8 +171,19 @@ export function AdminDashboard() {
       setError(body.error || "שמירת המוצר נכשלה");
       return null;
     }
-    await load();
-    return (body.product as Product) ?? null;
+    const product = body.product as Product | undefined;
+    if (product) {
+      setData((current) => {
+        if (!current) return current;
+        const exists = current.products.some((item) => item.id === product.id);
+        const products = exists
+          ? current.products.map((item) => (item.id === product.id ? { ...item, ...product } : item))
+          : [product, ...current.products];
+        return { ...current, products };
+      });
+    }
+    void load();
+    return product ?? null;
   }
 
   async function removeProduct(id: string) {
@@ -275,7 +287,7 @@ export function AdminDashboard() {
                   aria-expanded={open}
                   onClick={() => setEditing(open ? null : product.id)}
                 >
-                  {product.image ? <img className="thumb" src={product.image} alt="" /> : <span className="ph">{product.name.slice(0, 1)}</span>}
+                  {product.image ? <img key={product.image} className="thumb" src={product.image} alt="" /> : <span className="ph">{product.name.slice(0, 1)}</span>}
                   <span>
                     <strong>{product.name}</strong>
                     <span className="fine">{formatMoney(product.price)} · {stateOf(product, data.loans)}</span>
@@ -436,7 +448,7 @@ function ProductForm({
           <option value="false">לא זמין</option>
         </select>
       </label>
-      {shown ? <img className="thumb" src={shown} alt="" /> : null}
+      {shown ? <img key={shown} className="thumb" src={shown} alt="" /> : null}
       <label className="field">
         <span>{product?.image || image ? "החלפת תמונה" : "תמונה"}</span>
         <input
@@ -448,7 +460,10 @@ function ProductForm({
       </label>
       {file ? <p className="fine">התמונה החדשה תופיע ברשימה אחרי שמירה. בלי קובץ חדש, התמונה הקיימת נשארת.</p> : null}
       <div className="row">
-        <button className="btn primary" type="submit" disabled={busy}>{busy ? "שומרים..." : product ? "שמירה" : "הוספה"}</button>
+        <button className="btn primary" type="submit" disabled={busy} aria-busy={busy}>
+          {busy ? <span className="spin" aria-hidden="true" /> : null}
+          {busy ? "שומרים..." : product ? "שמירה" : "הוספה"}
+        </button>
         <button className="btn" type="button" onClick={onCancel}>סגירה</button>
         {onDelete ? <button className="btn-danger" type="button" disabled={busy} onClick={() => void onDelete()}>מחיקה</button> : null}
       </div>

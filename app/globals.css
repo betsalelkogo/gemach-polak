@@ -228,11 +228,24 @@ details summary { cursor: pointer; font-weight: 700; margin-top: 8px; color: var
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   text-decoration: none;
   border: 1px solid #cfc6b6;
   background: #fff;
   color: var(--ink);
   font-weight: 700;
+}
+.spin {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 .btn:hover, .btn-danger:hover { background: #f6f3ec; }
 .btn-primary, .btn.primary {

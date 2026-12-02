@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "crypto";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
 import type { PoolClient } from "pg";
 import { hashPassword } from "./password";
@@ -404,34 +404,3 @@ export function makeCode() {
   return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
 }
 
-const IMAGE_EXT: Record<string, string> = {
-  "image/jpeg": ".jpg",
-  "image/jpg": ".jpg",
-  "image/pjpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-  "image/gif": ".gif",
-};
-
-export async function saveImage(file: File) {
-  const extFromName = path.extname(file.name || "").toLowerCase();
-  const known = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"];
-  const ext = IMAGE_EXT[file.type] || (known.includes(extFromName) ? extFromName : "");
-  if (ext === ".heic" || ext === ".heif" || file.type === "image/heic" || file.type === "image/heif") {
-    throw new Error("הדפדפן לא מציג תמונות HEIC. שמרו את התמונה כ־JPG או PNG ונסו שוב.");
-  }
-  if (!ext) {
-    throw new Error("יש להעלות קובץ תמונה, JPG או PNG");
-  }
-  if (file.size <= 0) {
-    throw new Error("התמונה ריקה");
-  }
-  if (file.size > 8 * 1024 * 1024) {
-    throw new Error("התמונה גדולה מ־8 מגה");
-  }
-  const filename = `${Date.now()}-${randomBytes(4).toString("hex")}${ext}`;
-  const dir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${filename}`;
-}
