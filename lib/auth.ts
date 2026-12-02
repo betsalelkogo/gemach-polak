@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import path from "path";
 import { cookies } from "next/headers";
@@ -11,6 +11,12 @@ const COOKIE = "pg_admin";
 const DAY = 60 * 60 * 24;
 
 function secret() {
+  const fromEnv = process.env.SESSION_SECRET?.trim();
+  if (fromEnv) return fromEnv;
+  const database = process.env.NEON_DB?.trim();
+  if (database) {
+    return createHash("sha256").update(`polak-gemach:${database}`).digest("hex");
+  }
   const file = path.join(process.cwd(), "data", "secret");
   if (!existsSync(file)) {
     mkdirSync(path.dirname(file), { recursive: true });
@@ -53,6 +59,7 @@ export async function setAdminCookie(sessionVersion: number) {
   jar.set(COOKIE, makeToken(sessionVersion), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 14 * DAY,
   });
