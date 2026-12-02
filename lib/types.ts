@@ -29,6 +29,8 @@ export type Loan = {
   borrowerName: string;
   borrowerPhone: string;
   status: LoanStatus;
+  startDate: string;
+  endDate: string;
   reservedAt: string;
   paymentConfirmedAt?: string;
   pickedUpAt?: string;
@@ -55,7 +57,13 @@ export type Db = {
   settings: Settings;
 };
 
+export type BookedRange = {
+  startDate: string;
+  endDate: string;
+};
+
 export type PublicProduct = Product & {
   state: "available" | "pending_payment" | "payment_confirmed" | "borrowed" | "unavailable";
   canReserve: boolean;
+  booked: BookedRange[];
 };

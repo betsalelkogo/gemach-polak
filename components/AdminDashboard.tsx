@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { formatRange } from "@/lib/dates";
 import { LOAN_LABEL, formatMoney, formatWhen } from "@/lib/labels";
 import type { Loan, LoanStatus, Product } from "@/lib/types";
 
@@ -98,7 +99,7 @@ export function AdminDashboard() {
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
         const loan = fresh[0];
         new Notification("שריון חדש בגמח", {
-          body: `${loan.borrowerName} שריין ${loan.productName}. יש לאשר תשלום בפייבוקס לפני הלקיחה.`,
+          body: `${loan.borrowerName} שריין ${loan.productName} ל־${formatRange(loan.startDate, loan.endDate)}. יש לאשר תשלום בפייבוקס לפני הלקיחה.`,
         });
       }
     }
@@ -331,6 +332,7 @@ export function AdminDashboard() {
               </header>
               <div className="meta">
                 <div><small>השאלה + פיקדון</small>{formatMoney(loan.price)} + {formatMoney(loan.deposit || 0)}</div>
+                <div><small>תאריכי השאלה</small>{formatRange(loan.startDate, loan.endDate)}</div>
                 <div><small>שוריין</small>{formatWhen(loan.reservedAt)}</div>
                 <div><small>תשלום אושר</small>{formatWhen(loan.paymentConfirmedAt)}</div>
                 <div><small>נלקח</small>{formatWhen(loan.pickedUpAt)}</div>
@@ -351,7 +353,7 @@ export function AdminDashboard() {
         <div className="overlay" role="presentation">
           <div className="sheet alert-pop" role="alertdialog" aria-modal="true" aria-labelledby="alert-title">
             <h2 id="alert-title">יש שריון חדש</h2>
-            <p><strong>{popup.borrowerName}</strong> שריין את {popup.productName} ב־{formatMoney(popup.price)}.</p>
+            <p><strong>{popup.borrowerName}</strong> שריין את {popup.productName} ל־{formatRange(popup.startDate, popup.endDate)}, ב־{formatMoney(popup.price)}.</p>
             <p>טלפון: {popup.borrowerPhone}</p>
             <div className="note">אשרו רק אחרי שראיתם את התשלום בפייבוקס. בלי האישור המוצר לא יימסר.</div>
             <label className="check">
@@ -384,7 +386,7 @@ function LoanCard({ loan, onAct }: { loan: Loan; onAct: (id: string, action: str
         <div><small>השאלה</small>{formatMoney(loan.price)}</div>
         <div><small>פיקדון</small>{formatMoney(loan.deposit || 0)}</div>
         <div><small>פייבוקס</small>{formatMoney(loan.price + (loan.deposit || 0))}</div>
-        <div><small>שוריין</small>{formatWhen(loan.reservedAt)}</div>
+        <div><small>תאריכים</small>{formatRange(loan.startDate, loan.endDate)}</div>
         <div><small>קוד</small>{loan.code}</div>
       </div>
       {loan.status === "pending_payment" && (

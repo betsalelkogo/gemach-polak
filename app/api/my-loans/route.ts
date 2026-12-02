@@ -17,6 +17,8 @@ export async function GET(req: Request) {
         price: loan.price,
         deposit: loan.deposit,
         status: loan.status,
+        startDate: loan.startDate,
+        endDate: loan.endDate,
         reservedAt: loan.reservedAt,
         pickedUpAt: loan.pickedUpAt,
         returnedAt: loan.returnedAt,

@@ -1,4 +1,5 @@
 import { jsonError } from "@/lib/auth";
+import { todayInIsrael } from "@/lib/dates";
 import { normalizePhone } from "@/lib/labels";
 import { saveImage, withDb } from "@/lib/store";
 
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
       found.status = "returned";
       found.returnedAt = new Date().toISOString();
       found.returnPhoto = photoUrl;
+      const today = todayInIsrael();
+      if (found.endDate > today) found.endDate = today;
       return {
         id: found.id,
         productName: found.productName,

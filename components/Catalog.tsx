@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { MAX_LOAN_DAYS, daysInclusive, formatRange, todayInIsrael } from "@/lib/dates";
 import { generalSafety } from "@/lib/equipment";
 import { STATE_LABEL, formatMoney, isValidPhone, kashrutStamp } from "@/lib/labels";
 import type { PublicProduct } from "@/lib/types";
@@ -11,7 +12,7 @@ type Filter = "all" | "available" | "taken";
 export function Catalog() {
   const [info, setInfo] = useState({
     phone: "0525522317",
-    area: "ברם רעים",
+    area: "כרםרעים",
     contactName: "משפחת פולק",
     usageNote: 'השימוש בגמ"ח הוא לשימוש פרטי בלבד, לא למטרות רווח ומסחר.',
     deposit: 100,
@@ -21,9 +22,11 @@ export function Catalog() {
   const [selected, setSelected] = useState<PublicProduct | null>(null);
   const [borrower, setBorrower] = useState("");
   const [phone, setPhone] = useState("");
+  const [startDate, setStartDate] = useState(todayInIsrael());
+  const [endDate, setEndDate] = useState(todayInIsrael());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ productName: string; price: number; deposit: number; code: string; payboxLink: string } | null>(null);
+  const [done, setDone] = useState<{ productName: string; price: number; deposit: number; code: string; payboxLink: string; startDate: string; endDate: string } | null>(null);
 
   async function load() {
     const [settingsRes, productsRes] = await Promise.all([
@@ -34,7 +37,7 @@ export function Catalog() {
     const data = await productsRes.json();
     setInfo({
       phone: settings.phone || "0525522317",
-      area: settings.area || "ברם רעים",
+      area: settings.area || "כרם רעים",
       contactName: settings.contactName || "משפחת פולק",
       usageNote: settings.usageNote || "",
       deposit: Number.isFinite(settings.deposit) ? settings.deposit : 100,
@@ -64,11 +67,28 @@ export function Catalog() {
       setError("צריך מספר טלפון ישראלי, למשל 0501234567");
       return;
     }
+    if (!startDate || !endDate || endDate < startDate) {
+      setError("צריך תאריך התחלה וסיום");
+      return;
+    }
+    if (startDate < todayInIsrael()) {
+      setError("אי אפשר לשריין תאריך שכבר עבר");
+      return;
+    }
+    if (daysInclusive(startDate, endDate) > MAX_LOAN_DAYS) {
+      setError(`אפשר לשריין עד ${MAX_LOAN_DAYS} ימים`);
+      return;
+    }
+    const clash = selected.booked.find((range) => startDate <= range.endDate && range.startDate <= endDate);
+    if (clash) {
+      setError(`התאריכים האלה תפוסים (${formatRange(clash.startDate, clash.endDate)}). בחרו טווח אחר.`);
+      return;
+    }
     setBusy(true);
     const res = await fetch("/api/reservations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: selected.id, name: borrower, phone }),
+      body: JSON.stringify({ productId: selected.id, name: borrower, phone, startDate, endDate }),
     });
     const data = await res.json();
     setBusy(false);
@@ -89,7 +109,7 @@ export function Catalog() {
       <img className="flyer" src="/flyer.png" alt='גמ"ח חסד חנה, לעילוי נשמת חנה בת חיה שרה ז"ל' />
       <section className="hero">
         <h1>מה יש עכשיו להשאלה</h1>
-        <p>{info.usageNote} לשריון: {info.contactName}{info.area ? `, ${info.area}` : ""}. אחרי השריון נפתח פייבוקס, והלקיחה מחכה לאישור המנהל.</p>
+        <p>{info.usageNote} שריון לפי תאריכים, כדי שאותו פריט יוכל לצאת לכמה אירועים. לשריון: {info.contactName}{info.area ? `, ${info.area}` : ""}.</p>
         <div className="contact">
           <a className="btn primary" href={`tel:0${info.phone.replace(/^0/, "")}`}>{info.phone.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</a>
           <a className="btn" href="/horahot.pdf" target="_blank" rel="noreferrer">קובץ הוראות הפעלה</a>
@@ -120,21 +140,47 @@ export function Catalog() {
               <small className="muted">מחיר השאלה</small>
               <small className="muted" style={{ display: "block" }}>פיקדון {formatMoney(info.deposit)} חוזר בהחזרה</small>
               <small className="muted" style={{ display: "block" }}>לתשלום בפייבוקס {formatMoney(product.price + info.deposit)}</small>
-              <button className="btn primary" disabled={!product.canReserve} onClick={() => { setSelected(product); setError(""); }}>
-                {product.canReserve ? "שריון" : "אי אפשר לשריין עכשיו"}
+              {product.booked.length > 0 && (
+                <small className="muted" style={{ display: "block" }}>
+                  תפוס: {product.booked.map((range) => formatRange(range.startDate, range.endDate)).join(", ")}
+                </small>
+              )}
+              <button
+                className="btn primary"
+                disabled={!product.canReserve}
+                onClick={() => {
+                  setSelected(product);
+                  setStartDate(todayInIsrael());
+                  setEndDate(todayInIsrael());
+                  setError("");
+                }}
+              >
+                {product.canReserve ? "שריון לתאריך" : "לא זמין"}
               </button>
             </div>
           </article>
         ))}
       </section>
       {visible.length === 0 && <p className="muted">אין פריטים להצגה בסינון הזה.</p>}
+      <p className="muted">התמונות להמחשה, ממקורות ברישיון פתוח בוויקימדיה קומונס ובפליקר.</p>
 
       {selected && (
         <div className="overlay" role="presentation" onClick={() => setSelected(null)}>
           <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="reserve-title" onClick={(event) => event.stopPropagation()} onSubmit={reserve}>
             <h2 id="reserve-title">שריון {selected.name}</h2>
             {selected.kashrut ? <div className="note">כשרות: {selected.kashrut}</div> : null}
-            <p className="muted">מחיר השאלה {formatMoney(selected.price)}, ועוד פיקדון {formatMoney(info.deposit)} שחוזר בסיום. בפייבוקס משלמים {formatMoney(selected.price + info.deposit)}.</p>
+            <p className="muted">בחרו מתי הפריט יוצא ומתי הוא חוזר. ימים שכבר תפוסים לא ייפתחו. מחיר השאלה {formatMoney(selected.price)}, ועוד פיקדון {formatMoney(info.deposit)}.</p>
+            {selected.booked.length > 0 && (
+              <div className="note">תפוס: {selected.booked.map((range) => formatRange(range.startDate, range.endDate)).join(", ")}</div>
+            )}
+            <label className="field">
+              <span>מתאריך</span>
+              <input type="date" value={startDate} min={todayInIsrael()} onChange={(event) => setStartDate(event.target.value)} required />
+            </label>
+            <label className="field">
+              <span>עד תאריך, כולל יום ההחזרה</span>
+              <input type="date" value={endDate} min={startDate || todayInIsrael()} onChange={(event) => setEndDate(event.target.value)} required />
+            </label>
             <label className="field">
               <span>שם מלא</span>
               <input value={borrower} onChange={(event) => setBorrower(event.target.value)} autoComplete="name" required />
@@ -156,7 +202,7 @@ export function Catalog() {
         <div className="overlay" role="presentation">
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="done-title">
             <h2 id="done-title">השריון נקלט</h2>
-            <p>{done.productName} נשמר על שמכם. בפייבוקס משלמים {formatMoney(done.price + done.deposit)}: {formatMoney(done.price)} השאלה ו־{formatMoney(done.deposit)} פיקדון. הפיקדון חוזר כשהפריט מוחזר.</p>
+            <p>{done.productName} שוריין ל־{formatRange(done.startDate, done.endDate)}. בפייבוקס משלמים {formatMoney(done.price + done.deposit)}: {formatMoney(done.price)} השאלה ו־{formatMoney(done.deposit)} פיקדון. הפיקדון חוזר כשהפריט מוחזר.</p>
             <div className="code">{done.code}</div>
             <p className="muted">שמרו את הקוד. בהחזרה מזהים אתכם לפי הטלפון, מצלמים את המוצר ומעלים את התמונה.</p>
             <div className="note">הלקיחה תתאפשר רק אחרי שמנהל הגמח יאשר שהתשלום בפייבוקס התקבל.</div>

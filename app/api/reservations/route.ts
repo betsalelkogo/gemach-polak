@@ -1,5 +1,6 @@
 import { isValidPhone, normalizePhone } from "@/lib/labels";
-import { activeLoan, makeCode, withDb } from "@/lib/store";
+import { MAX_LOAN_DAYS, daysInclusive, formatRange, isDateOnly, todayInIsrael } from "@/lib/dates";
+import { dateClash, makeCode, withDb } from "@/lib/store";
 import { jsonError } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -9,18 +10,33 @@ export async function POST(req: Request) {
     productId?: string;
     name?: string;
     phone?: string;
+    startDate?: string;
+    endDate?: string;
   } | null;
   const name = body?.name?.trim() ?? "";
   const phone = normalizePhone(body?.phone ?? "");
+  const startDate = body?.startDate ?? "";
+  const endDate = body?.endDate ?? "";
   if (name.length < 2) return jsonError("צריך למלא שם מלא", 400);
   if (!isValidPhone(phone)) return jsonError("צריך מספר טלפון ישראלי תקין", 400);
   if (!body?.productId) return jsonError("חסר פריט", 400);
+  if (!isDateOnly(startDate) || !isDateOnly(endDate) || endDate < startDate) {
+    return jsonError("צריך לבחור תאריך התחלה וסיום", 400);
+  }
+  if (startDate < todayInIsrael()) return jsonError("אי אפשר לשריין תאריך שכבר עבר", 400);
+  if (daysInclusive(startDate, endDate) > MAX_LOAN_DAYS) {
+    return jsonError(`אפשר לשריין עד ${MAX_LOAN_DAYS} ימים, כדי שהפריט יחזור להשאלה`, 400);
+  }
 
   try {
     const result = await withDb((db) => {
       const product = db.products.find((item) => item.id === body.productId);
-      if (!product || !product.available || activeLoan(db, product.id)) {
+      if (!product || !product.available) {
         throw new Error("הפריט לא זמין לשריון");
+      }
+      const clash = dateClash(db, product.id, startDate, endDate);
+      if (clash) {
+        throw new Error(`התאריכים ${formatRange(startDate, endDate)} כבר תפוסים. בחרו טווח אחר.`);
       }
       const created = {
         id: crypto.randomUUID(),
@@ -32,6 +48,8 @@ export async function POST(req: Request) {
         borrowerName: name,
         borrowerPhone: phone,
         status: "pending_payment" as const,
+        startDate,
+        endDate,
         reservedAt: new Date().toISOString(),
       };
       db.loans.unshift(created);
@@ -41,6 +59,8 @@ export async function POST(req: Request) {
           productName: created.productName,
           price: created.price,
           deposit: created.deposit,
+          startDate: created.startDate,
+          endDate: created.endDate,
           status: created.status,
         },
         payboxLink: db.settings.payboxLink,

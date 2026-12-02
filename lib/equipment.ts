@@ -17,7 +17,7 @@ const chipper = `יש שני צ׳יפסרים נפרדים: אחד בשרי וא
 המתן לפחות שעה עד שהשמן קר. רוקן את השמן למיכל. אין לשפוך שמן לביוב.
 אסור להרטיב את כפתורי החשמל. את הקערה ואת הרשת שוטפים במים חמים וסבון, ומייבשים לגמרי לפני ההרכבה.`;
 
-export const equipment: Array<{ name: string; price: number; kashrut: Kashrut; instructions: string }> = [
+const catalog: Array<{ name: string; price: number; kashrut: Kashrut; instructions: string }> = [
   {
     name: "מתנפח",
     price: 50,
@@ -156,3 +156,27 @@ AFS מונע שריקות כשהמיקרופון מתקרב לרמקול.
   { name: "מכונת ברד", price: 50, kashrut: "", instructions: "" },
   { name: "מכונת קפה נספרסו", price: 30, kashrut: "", instructions: "" },
 ];
+
+const productImages: Record<string, string> = {
+  "מתנפח": "/products/bounce.jpg",
+  "מכונת בוופל בלגי": "/products/waffle.jpg",
+  "מכונת סוכר": "/products/cotton.jpg",
+  "מכונת פופקורן": "/products/popcorn.jpg",
+  "גרילנדה 50 מטר": "/products/lights.jpg",
+  "ציפסר בשרי": "/products/fryer.jpg",
+  "ציפסר חלבי": "/products/fryer.jpg",
+  "מתנפח מים": "/products/water.jpg",
+  "מכונת קרח": "/products/ice.jpg",
+  "תוף חשמל": "/products/drum.jpg",
+  "רמקול + 2 מיקרופונים": "/products/speaker.jpg",
+  "מקרן + מסך מקרן": "/products/projector.jpg",
+  "גנרטור": "/products/generator.jpg",
+  'מזגן נייד לאירועים 1.5 כ"ס': "/products/ac.jpg",
+  "מכונת ברד": "/products/slush.jpg",
+  "מכונת קפה נספרסו": "/products/coffee.jpg",
+};
+
+export const equipment = catalog.map((item) => ({
+  ...item,
+  image: productImages[item.name],
+}));

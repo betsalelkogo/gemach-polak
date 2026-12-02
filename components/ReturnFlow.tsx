@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { formatRange } from "@/lib/dates";
 import { LOAN_LABEL, formatMoney, isValidPhone } from "@/lib/labels";
 
 type Mine = {
@@ -11,6 +12,8 @@ type Mine = {
   price: number;
   deposit?: number;
   status: string;
+  startDate?: string;
+  endDate?: string;
   returnPhoto?: string;
 };
 
@@ -85,7 +88,7 @@ export function ReturnFlow() {
             <header>
               <div>
                 <strong>{loan.productName}</strong>
-                <div className="muted">קוד {loan.code} · השאלה {formatMoney(loan.price)} · פיקדון {formatMoney(loan.deposit || 0)} חוזר בהחזרה</div>
+                <div className="muted">קוד {loan.code} · {formatRange(loan.startDate, loan.endDate)} · השאלה {formatMoney(loan.price)} · פיקדון {formatMoney(loan.deposit || 0)} חוזר בהחזרה</div>
               </div>
               <span className={`stamp s-${loan.status}`}>{LOAN_LABEL[loan.status] || loan.status}</span>
             </header>
