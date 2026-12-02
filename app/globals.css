@@ -409,7 +409,14 @@ input:focus, textarea:focus, select:focus {
 }
 .meta small { display: block; color: var(--muted); }
 .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
-.check input { margin-top: 4px; width: auto; }
+.check input { margin-top: 4px; width: auto; flex: none; }
+.check.waiver {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #fff;
+  line-height: 1.5;
+}
 .toast {
   position: fixed;
   bottom: 16px;

@@ -12,11 +12,13 @@ export async function POST(req: Request) {
     phone?: string;
     startDate?: string;
     endDate?: string;
+    waiver?: boolean;
   } | null;
   const name = body?.name?.trim() ?? "";
   const phone = normalizePhone(body?.phone ?? "");
   const startDate = body?.startDate ?? "";
   const endDate = body?.endDate ?? "";
+  if (body?.waiver !== true) return jsonError("צריך לאשר את הסרת האחריות", 400);
   if (name.length < 2) return jsonError("צריך למלא שם מלא", 400);
   if (!isValidPhone(phone)) return jsonError("צריך מספר טלפון ישראלי תקין", 400);
   if (!body?.productId) return jsonError("חסר פריט", 400);

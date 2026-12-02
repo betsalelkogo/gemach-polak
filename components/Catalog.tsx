@@ -28,6 +28,7 @@ export function Catalog() {
   const [endDate, setEndDate] = useState(todayInIsrael());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waiver, setWaiver] = useState(false);
   const [done, setDone] = useState<{ id: string; productName: string; price: number; deposit: number; code: string; payboxLink: string; startDate: string; endDate: string; phone: string } | null>(null);
 
   async function load() {
@@ -89,6 +90,10 @@ export function Catalog() {
       setError(`אפשר לשריין עד ${MAX_LOAN_DAYS} ימים`);
       return;
     }
+    if (!waiver) {
+      setError("צריך לאשר את הסרת האחריות");
+      return;
+    }
     const clash = selected.booked.find((range) => startDate <= range.endDate && range.startDate <= endDate);
     if (clash) {
       setError(`התאריכים האלה תפוסים (${formatRange(clash.startDate, clash.endDate)}). בחרו טווח אחר.`);
@@ -112,7 +117,7 @@ export function Catalog() {
     const res = await fetch("/api/reservations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: selected.id, name: saved.name, phone: saved.phone, startDate, endDate }),
+      body: JSON.stringify({ productId: selected.id, name: saved.name, phone: saved.phone, startDate, endDate, waiver: true }),
     });
     const data = await res.json();
     setBusy(false);
@@ -174,6 +179,7 @@ export function Catalog() {
                   setSelected(product);
                   setStartDate(todayInIsrael());
                   setEndDate(todayInIsrael());
+                  setWaiver(false);
                   setError("");
                 }}
               >
@@ -221,10 +227,17 @@ export function Catalog() {
                 </label>
               </>
             )}
+            <label className="check waiver">
+              <input type="checkbox" checked={waiver} onChange={(event) => setWaiver(event.target.checked)} required />
+              <span>
+                <strong>הסרת אחריות. </strong>
+                אני מאשר כי באישור זה, אני מודע לכך שהגמ״ח לא יהיה אחראי לכל נזק רכוש ו/או נזק גוף שייגרם כתוצאה מהשימוש, וכי על המבקש לשאת באחריות מלאה על השימוש, מרגע קבלת המוצר ועד החזרתו, ולא תהיה למבקש ו/או לצד ג׳ כל עילה כנגד הגמח ו/או מי מטעמו.
+              </span>
+            </label>
             {error && <div className="error">{error}</div>}
             <div className="row">
               <button className="btn" type="button" onClick={() => setSelected(null)}>ביטול</button>
-              <button className="btn primary" disabled={busy}>{busy ? "שומרים..." : "שמירת שריון"}</button>
+              <button className="btn primary" disabled={busy || !waiver}>{busy ? "שומרים..." : "שמירת שריון"}</button>
             </div>
           </form>
         </div>
