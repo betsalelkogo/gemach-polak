@@ -1,7 +1,8 @@
 import { jsonError } from "@/lib/auth";
 import { todayInIsrael } from "@/lib/dates";
 import { normalizePhone } from "@/lib/labels";
-import { saveImage, withDb } from "@/lib/store";
+import { saveReturnPhoto } from "@/lib/photos";
+import { withDb } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
 
   let photoUrl: string;
   try {
-    photoUrl = await saveImage(photo);
+    photoUrl = await saveReturnPhoto(photo);
   } catch (error) {
     return jsonError(error instanceof Error ? error.message : "העלאת התמונה נכשלה", 400);
   }

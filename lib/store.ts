@@ -109,6 +109,12 @@ CREATE TABLE IF NOT EXISTS borrowers (
   phone text PRIMARY KEY,
   name text NOT NULL,
   created_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS photos (
+  id text PRIMARY KEY,
+  mime text NOT NULL,
+  bytes bytea NOT NULL,
+  created_at timestamptz NOT NULL
 );`;
 
 let schemaReady: Promise<void> | undefined;
