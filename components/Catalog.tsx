@@ -126,16 +126,13 @@ export function Catalog() {
   }
 
   return (
-    <main className="shell">
+    <>
       <SiteHeader />
-      <img className="flyer" src="/flyer.png" alt='גמ"ח חסד חנה, לעילוי נשמת חנה בת חיה שרה ז"ל' />
+      <main className="shell">
       <section className="hero">
-        <h1>מה יש עכשיו להשאלה</h1>
+        <h1>הציוד</h1>
         <p>{info.usageNote} שריון לפי תאריכים, כדי שאותו פריט יוכל לצאת לכמה אירועים. לשריון: {info.contactName}{info.area ? `, ${info.area}` : ""}.</p>
-        <div className="contact">
-          <a className="btn primary" href={`tel:0${info.phone.replace(/^0/, "")}`}>{info.phone.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</a>
-          <a className="btn" href="/horahot.pdf" target="_blank" rel="noreferrer">קובץ הוראות הפעלה</a>
-        </div>
+        <a className="doc-link" href="/horahot.pdf" target="_blank" rel="noreferrer">הוראות הפעלה</a>
       </section>
       <div className="note safety">{generalSafety}</div>
       <div className="filters">
@@ -143,13 +140,15 @@ export function Catalog() {
         <button className="btn" aria-pressed={filter === "available"} onClick={() => setFilter("available")}>זמין</button>
         <button className="btn" aria-pressed={filter === "taken"} onClick={() => setFilter("taken")}>לא זמין</button>
       </div>
-      <section className="grid">
+      <section className="catalog">
         {visible.map((product) => (
           <article className="card" key={product.id}>
             {product.image ? <img className="photo" src={product.image} alt="" /> : <div className="ph">{product.name.slice(0, 1)}</div>}
             <div className="body">
-              <span className={`stamp s-${product.state}`}>{STATE_LABEL[product.state]}</span>
-              {product.kashrut ? <span className={`stamp ${kashrutStamp(product.kashrut)}`}>{product.kashrut}</span> : null}
+              <div className="tags">
+                <span className={`stamp s-${product.state}`}>{STATE_LABEL[product.state]}</span>
+                {product.kashrut ? <span className={`stamp ${kashrutStamp(product.kashrut)}`}>{product.kashrut}</span> : null}
+              </div>
               <h2>{product.name}</h2>
               {product.details ? <p>{product.details}</p> : null}
               {product.instructions ? (
@@ -158,15 +157,16 @@ export function Catalog() {
                   <div className="instructions">{product.instructions}</div>
                 </details>
               ) : null}
-              <div className="price">{formatMoney(product.price)}</div>
-              <small className="muted">מחיר השאלה</small>
-              <small className="muted" style={{ display: "block" }}>פיקדון {formatMoney(info.deposit)} חוזר בהחזרה</small>
-              <small className="muted" style={{ display: "block" }}>לתשלום בפייבוקס {formatMoney(product.price + info.deposit)}</small>
+              <p className="fine">פיקדון {formatMoney(info.deposit)} חוזר בהחזרה · בפייבוקס {formatMoney(product.price + info.deposit)}</p>
               {product.booked.length > 0 && (
-                <small className="muted" style={{ display: "block" }}>
-                  תפוס: {product.booked.map((range) => formatRange(range.startDate, range.endDate)).join(", ")}
-                </small>
+                <p className="fine">תפוס: {product.booked.map((range) => formatRange(range.startDate, range.endDate)).join(", ")}</p>
               )}
+            </div>
+            <div className="side">
+              <div>
+                <div className="price">{formatMoney(product.price)}</div>
+                <div className="fine">מחיר השאלה</div>
+              </div>
               <button
                 className="btn primary"
                 disabled={!product.canReserve}
@@ -184,7 +184,7 @@ export function Catalog() {
         ))}
       </section>
       {visible.length === 0 && <p className="muted">אין פריטים להצגה בסינון הזה.</p>}
-      <p className="muted">התמונות להמחשה, ממקורות ברישיון פתוח בוויקימדיה קומונס ובפליקר.</p>
+      <p className="muted credit">התמונות להמחשה, ממקורות ברישיון פתוח בוויקימדיה קומונס ובפליקר.</p>
 
       {selected && (
         <div className="overlay" role="presentation" onClick={() => setSelected(null)}>
@@ -271,6 +271,7 @@ export function Catalog() {
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </>
   );
 }

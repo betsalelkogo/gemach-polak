@@ -137,15 +137,33 @@ export function ReturnFlow() {
   }
 
   return (
-    <main className="shell">
+    <>
       <SiteHeader />
-      <section className="hero">
-        <h1>השריון שלי</h1>
-        <p>
-          {user
-            ? `${user.name}, כאן רק ההשאלות של הטלפון שלכם. אחרי אישור התשלום אפשר לסמן שלקחתם.`
-            : "נרשמים פעם אחת עם שם וטלפון. אחר כך רואים רק את המוצרים שלכם."}
-        </p>
+      <main className="shell">
+      <section className="hero hero-row">
+        <div>
+          <h1>השריון שלי</h1>
+          <p>
+            {user
+              ? `${user.name}, כאן רק ההשאלות של הטלפון שלכם. אחרי אישור התשלום אפשר לסמן שלקחתם.`
+              : "נרשמים פעם אחת עם שם וטלפון. אחר כך רואים רק את המוצרים שלכם."}
+          </p>
+        </div>
+        {user && (
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              clearUser();
+              setUser(null);
+              setLoans(null);
+              setName("");
+              setPhone("");
+            }}
+          >
+            יציאה
+          </button>
+        )}
       </section>
       {ready && !user && (
         <form className="panel" onSubmit={enter}>
@@ -159,21 +177,6 @@ export function ReturnFlow() {
           </label>
           <button className="btn primary" style={{ marginTop: 12 }}>שמירה וכניסה</button>
         </form>
-      )}
-      {user && (
-        <button
-          className="btn"
-          type="button"
-          onClick={() => {
-            clearUser();
-            setUser(null);
-            setLoans(null);
-            setName("");
-            setPhone("");
-          }}
-        >
-          יציאה
-        </button>
       )}
       {done && <div className="note">{done}</div>}
       <div style={{ marginTop: 14 }}>
@@ -214,7 +217,8 @@ export function ReturnFlow() {
           </article>
         ))}
       </div>
-    </main>
+      </main>
+    </>
   );
 }
 

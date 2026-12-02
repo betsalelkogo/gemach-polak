@@ -202,15 +202,21 @@ export function AdminDashboard() {
   const pending = data?.loans.filter((loan) => loan.status === "pending_payment") ?? [];
 
   if (authed === null) {
-    return <main className="shell"><p>טוענים...</p></main>;
+    return (
+      <>
+        <SiteHeader />
+        <main className="shell"><p className="hero">טוענים...</p></main>
+      </>
+    );
   }
 
   if (!authed) {
     return (
-      <main className="shell">
+      <>
         <SiteHeader />
+        <main className="shell">
         <form className="login" onSubmit={login}>
-          <h1 className="hero" style={{ fontSize: 40, margin: 0 }}>כניסת מנהל</h1>
+          <h1>כניסת מנהל</h1>
           <p className="muted">מכאן מאשרים תשלום, מוסרים פריט, ועורכים את המלאי.</p>
           <label className="field">
             <span>סיסמה</span>
@@ -219,13 +225,15 @@ export function AdminDashboard() {
           {loginError && <div className="error">{loginError}</div>}
           <button className="btn primary" style={{ width: "100%", marginTop: 14 }}>כניסה</button>
         </form>
-      </main>
+        </main>
+      </>
     );
   }
 
   return (
-    <main className="shell">
+    <>
       <SiteHeader />
+      <main className="shell">
       {toast && <div className="toast" role="status">{toast}</div>}
       <section className="hero">
         <h1>ניהול הגמח</h1>
@@ -367,7 +375,8 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </>
   );
 }
 

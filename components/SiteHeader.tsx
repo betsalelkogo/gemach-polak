@@ -11,10 +11,19 @@ const links = [
   { href: "/admin", label: "ניהול" },
 ];
 
+function prettyPhone(raw: string) {
+  const digits = raw.replace(/\D/g, "");
+  const local = digits.startsWith("972") ? `0${digits.slice(3)}` : digits;
+  if (local.length === 10) return `${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
+  if (local.length === 9) return `${local.slice(0, 2)}-${local.slice(2, 5)}-${local.slice(5)}`;
+  return raw;
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [name, setName] = useState('גמ"ח חסד חנה');
   const [dedication, setDedication] = useState('לעילוי נשמת חנה בת חיה שרה ז"ל');
+  const [phone, setPhone] = useState("");
   const [userName, setUserName] = useState("");
 
   useEffect(() => {
@@ -23,27 +32,35 @@ export function SiteHeader() {
       .then((data) => {
         if (data.gemachName) setName(data.gemachName);
         if (data.dedication) setDedication(data.dedication);
+        if (data.phone) setPhone(String(data.phone));
       })
       .catch(() => undefined);
     setUserName(readUser()?.name ?? "");
   }, []);
 
+  const tel = phone.replace(/\D/g, "");
+
   return (
     <header className="topbar">
-      <Link href="/" className="brand">
-        <span className="mark">ג</span>
-        <span>
+      <div className="topbar-inner">
+        <Link href="/" className="brand">
           <strong>{name}</strong>
-          <small>{userName ? userName : dedication}</small>
-        </span>
-      </Link>
-      <nav className="nav">
-        {links.map((link) => (
-          <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
-            {link.label}
-          </Link>
-        ))}
-      </nav>
+          <small>{dedication}</small>
+          {userName ? <small className="who">שלום, {userName}</small> : null}
+        </Link>
+        <nav className="nav">
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+              {link.label}
+            </Link>
+          ))}
+          {tel ? (
+            <a className="head-phone" href={`tel:${tel}`}>
+              {prettyPhone(phone)}
+            </a>
+          ) : null}
+        </nav>
+      </div>
     </header>
   );
 }
