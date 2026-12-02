@@ -104,7 +104,12 @@ CREATE TABLE IF NOT EXISTS loans (
   return_photo text
 );
 ALTER TABLE loans ADD COLUMN IF NOT EXISTS start_date date;
-ALTER TABLE loans ADD COLUMN IF NOT EXISTS end_date date;`;
+ALTER TABLE loans ADD COLUMN IF NOT EXISTS end_date date;
+CREATE TABLE IF NOT EXISTS borrowers (
+  phone text PRIMARY KEY,
+  name text NOT NULL,
+  created_at timestamptz NOT NULL
+);`;
 
 let schemaReady: Promise<void> | undefined;
 

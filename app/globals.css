@@ -152,21 +152,24 @@ details summary { cursor: pointer; font-weight: 700; margin-top: 10px; }
   position: fixed; inset: 0;
   background: rgba(29, 26, 22, 0.46);
   display: grid;
-  place-items: end center;
+  place-items: center;
   z-index: 20;
   padding: 16px;
+  overflow: auto;
 }
 .sheet {
   width: min(520px, 100%);
+  max-height: min(92dvh, 820px);
+  overflow: auto;
   background: var(--card);
-  border-radius: 28px 28px 18px 18px;
+  border-radius: 28px;
   padding: 22px;
   box-shadow: var(--shadow);
 }
 .sheet h2 { font-family: var(--font-display), serif; margin: 0 0 8px; font-size: 34px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .field span { font-size: 14px; font-weight: 600; }
-input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="url"], textarea, select {
+input[type="text"], input[type="tel"], input[type="password"], input[type="number"], input[type="url"], input[type="date"], textarea, select {
   width: 100%;
   border: 1px solid var(--line);
   background: #fff;
@@ -175,6 +178,7 @@ input[type="text"], input[type="tel"], input[type="password"], input[type="numbe
   min-height: 46px;
 }
 textarea { min-height: 80px; resize: vertical; }
+input[type="date"] { color-scheme: light; font-size: 18px; }
 .row { display: flex; gap: 8px; margin-top: 16px; }
 .row > * { flex: 1; }
 .error {
@@ -250,5 +254,5 @@ textarea { min-height: 80px; resize: vertical; }
   .nav { width: 100%; }
   .nav a { flex: 1; }
   .overlay { place-items: end stretch; padding: 0; }
-  .sheet { border-radius: 24px 24px 0 0; }
+  .sheet { max-height: 92dvh; border-radius: 24px 24px 0 0; }
 }

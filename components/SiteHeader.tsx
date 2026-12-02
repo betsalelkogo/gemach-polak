@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { readUser } from "@/lib/user";
 
 const links = [
   { href: "/", label: "המלאי" },
-  { href: "/return", label: "החזרה" },
+  { href: "/return", label: "השריון שלי" },
   { href: "/admin", label: "ניהול" },
 ];
 
@@ -14,6 +15,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [name, setName] = useState('גמ"ח חסד חנה');
   const [dedication, setDedication] = useState('לעילוי נשמת חנה בת חיה שרה ז"ל');
+  const [userName, setUserName] = useState("");
 
   useEffect(() => {
     fetch("/api/settings", { cache: "no-store" })
@@ -23,6 +25,7 @@ export function SiteHeader() {
         if (data.dedication) setDedication(data.dedication);
       })
       .catch(() => undefined);
+    setUserName(readUser()?.name ?? "");
   }, []);
 
   return (
@@ -31,7 +34,7 @@ export function SiteHeader() {
         <span className="mark">ג</span>
         <span>
           <strong>{name}</strong>
-          <small>{dedication}</small>
+          <small>{userName ? userName : dedication}</small>
         </span>
       </Link>
       <nav className="nav">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { readUser, saveUser, type SavedUser } from "@/lib/user";
 import { MAX_LOAN_DAYS, daysInclusive, formatRange, todayInIsrael } from "@/lib/dates";
 import { generalSafety } from "@/lib/equipment";
 import { STATE_LABEL, formatMoney, isValidPhone, kashrutStamp } from "@/lib/labels";
@@ -20,13 +21,14 @@ export function Catalog() {
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<PublicProduct | null>(null);
+  const [user, setUser] = useState<SavedUser | null>(null);
   const [borrower, setBorrower] = useState("");
   const [phone, setPhone] = useState("");
   const [startDate, setStartDate] = useState(todayInIsrael());
   const [endDate, setEndDate] = useState(todayInIsrael());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ productName: string; price: number; deposit: number; code: string; payboxLink: string; startDate: string; endDate: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; productName: string; price: number; deposit: number; code: string; payboxLink: string; startDate: string; endDate: string; phone: string } | null>(null);
 
   async function load() {
     const [settingsRes, productsRes] = await Promise.all([
@@ -46,6 +48,12 @@ export function Catalog() {
   }
 
   useEffect(() => {
+    const saved = readUser();
+    if (saved) {
+      setUser(saved);
+      setBorrower(saved.name);
+      setPhone(saved.phone);
+    }
     void load();
   }, []);
 
@@ -59,11 +67,13 @@ export function Catalog() {
     event.preventDefault();
     if (!selected) return;
     setError("");
-    if (borrower.trim().length < 2) {
+    const reserveName = (user?.name || borrower).trim();
+    const reservePhone = user?.phone || phone;
+    if (reserveName.length < 2) {
       setError("צריך למלא שם");
       return;
     }
-    if (!isValidPhone(phone)) {
+    if (!isValidPhone(reservePhone)) {
       setError("צריך מספר טלפון ישראלי, למשל 0501234567");
       return;
     }
@@ -85,10 +95,24 @@ export function Catalog() {
       return;
     }
     setBusy(true);
+    const registered = await fetch("/api/borrowers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: reserveName, phone: reservePhone }),
+    });
+    const registeredBody = await registered.json();
+    if (!registered.ok) {
+      setBusy(false);
+      setError(registeredBody.error || "הרישום נכשל");
+      return;
+    }
+    const saved = { name: reserveName, phone: registeredBody.borrower.phone as string };
+    saveUser(saved);
+    setUser(saved);
     const res = await fetch("/api/reservations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId: selected.id, name: borrower, phone, startDate, endDate }),
+      body: JSON.stringify({ productId: selected.id, name: saved.name, phone: saved.phone, startDate, endDate }),
     });
     const data = await res.json();
     setBusy(false);
@@ -96,10 +120,8 @@ export function Catalog() {
       setError(data.error || "השריון נכשל");
       return;
     }
-    setDone({ ...data.loan, payboxLink: data.payboxLink || "" });
+    setDone({ ...data.loan, payboxLink: data.payboxLink || "", phone: saved.phone });
     setSelected(null);
-    setBorrower("");
-    setPhone("");
     await load();
   }
 
@@ -169,26 +191,36 @@ export function Catalog() {
           <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="reserve-title" onClick={(event) => event.stopPropagation()} onSubmit={reserve}>
             <h2 id="reserve-title">שריון {selected.name}</h2>
             {selected.kashrut ? <div className="note">כשרות: {selected.kashrut}</div> : null}
-            <p className="muted">בחרו מתי הפריט יוצא ומתי הוא חוזר. ימים שכבר תפוסים לא ייפתחו. מחיר השאלה {formatMoney(selected.price)}, ועוד פיקדון {formatMoney(info.deposit)}.</p>
+            <p className="muted">
+              {user ? `השריון יישמר על ${user.name}. ` : "השם והטלפון נשמרים, ומכאן תראו רק את ההשאלות שלכם. "}
+              בחרו מתי הפריט יוצא ומתי הוא חוזר. מחיר השאלה {formatMoney(selected.price)}, ועוד פיקדון {formatMoney(info.deposit)}.
+            </p>
             {selected.booked.length > 0 && (
               <div className="note">תפוס: {selected.booked.map((range) => formatRange(range.startDate, range.endDate)).join(", ")}</div>
             )}
-            <label className="field">
-              <span>מתאריך</span>
-              <input type="date" value={startDate} min={todayInIsrael()} onChange={(event) => setStartDate(event.target.value)} required />
-            </label>
-            <label className="field">
-              <span>עד תאריך, כולל יום ההחזרה</span>
-              <input type="date" value={endDate} min={startDate || todayInIsrael()} onChange={(event) => setEndDate(event.target.value)} required />
-            </label>
-            <label className="field">
-              <span>שם מלא</span>
-              <input value={borrower} onChange={(event) => setBorrower(event.target.value)} autoComplete="name" required />
-            </label>
-            <label className="field">
-              <span>טלפון</span>
-              <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" placeholder="0500000000" required />
-            </label>
+            <div className="note">
+              <strong>בחרו תאריכים</strong>
+              <label className="field">
+                <span>מתאריך</span>
+                <input type="date" value={startDate} min={todayInIsrael()} onChange={(event) => setStartDate(event.target.value)} required />
+              </label>
+              <label className="field">
+                <span>עד תאריך, כולל יום ההחזרה</span>
+                <input type="date" value={endDate} min={startDate || todayInIsrael()} onChange={(event) => setEndDate(event.target.value)} required />
+              </label>
+            </div>
+            {user ? null : (
+              <>
+                <label className="field">
+                  <span>שם מלא</span>
+                  <input value={borrower} onChange={(event) => setBorrower(event.target.value)} autoComplete="name" required />
+                </label>
+                <label className="field">
+                  <span>טלפון</span>
+                  <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" placeholder="0500000000" required />
+                </label>
+              </>
+            )}
             {error && <div className="error">{error}</div>}
             <div className="row">
               <button className="btn" type="button" onClick={() => setSelected(null)}>ביטול</button>
@@ -205,12 +237,36 @@ export function Catalog() {
             <p>{done.productName} שוריין ל־{formatRange(done.startDate, done.endDate)}. בפייבוקס משלמים {formatMoney(done.price + done.deposit)}: {formatMoney(done.price)} השאלה ו־{formatMoney(done.deposit)} פיקדון. הפיקדון חוזר כשהפריט מוחזר.</p>
             <div className="code">{done.code}</div>
             <p className="muted">שמרו את הקוד. בהחזרה מזהים אתכם לפי הטלפון, מצלמים את המוצר ומעלים את התמונה.</p>
-            <div className="note">הלקיחה תתאפשר רק אחרי שמנהל הגמח יאשר שהתשלום בפייבוקס התקבל.</div>
+            <div className="note">אחרי שהמנהל יאשר את התשלום בפייבוקס, תוכלו לסמן בעצמכם שלקחתם את המוצר בהשריון שלי.</div>
             {done.payboxLink ? (
               <a className="btn primary" href={done.payboxLink} target="_blank" rel="noreferrer">פתיחת פייבוקס לתשלום</a>
             ) : (
               <div className="error">לגמח עדיין אין קישור פייבוקס. פנו למנהל כדי להשלים את התשלום.</div>
             )}
+            <button
+              className="btn-danger"
+              style={{ width: "100%", marginTop: 8 }}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const res = await fetch("/api/reservations/cancel", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ loanId: done.id, phone: done.phone }),
+                });
+                setBusy(false);
+                if (!res.ok) {
+                  const body = await res.json();
+                  setError(body.error || "הביטול נכשל");
+                  return;
+                }
+                setDone(null);
+                await load();
+              }}
+            >
+              ביטול השריון
+            </button>
+            {error && <div className="error">{error}</div>}
             <button className="btn" style={{ width: "100%", marginTop: 8 }} onClick={() => setDone(null)}>סגירה</button>
           </div>
         </div>

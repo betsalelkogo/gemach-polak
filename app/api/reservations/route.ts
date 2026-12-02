@@ -55,6 +55,7 @@ export async function POST(req: Request) {
       db.loans.unshift(created);
       return {
         loan: {
+          id: created.id,
           code: created.code,
           productName: created.productName,
           price: created.price,
