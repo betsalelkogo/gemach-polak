@@ -118,9 +118,15 @@ img { max-width: 100%; display: block; }
   line-height: 1.2;
 }
 .hero p { margin: 0; max-width: 68ch; color: var(--muted); }
+.hero-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
 .doc-link {
   display: inline-block;
-  margin-top: 8px;
   color: var(--navy);
   font-weight: 700;
   font-size: 15px;

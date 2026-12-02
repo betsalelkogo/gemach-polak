@@ -17,6 +17,7 @@ export function Catalog() {
     contactName: "משפחת פולק",
     usageNote: 'השימוש בגמ"ח הוא לשימוש פרטי בלבד, לא למטרות רווח ומסחר.',
     deposit: 100,
+    payboxLink: "https://links.payboxapp.com/wOKfWhCFq3b",
   });
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -44,6 +45,7 @@ export function Catalog() {
       contactName: settings.contactName || "משפחת פולק",
       usageNote: settings.usageNote || "",
       deposit: Number.isFinite(settings.deposit) ? settings.deposit : 100,
+      payboxLink: settings.payboxLink || "",
     });
     setProducts(data.products || []);
   }
@@ -137,7 +139,12 @@ export function Catalog() {
       <section className="hero">
         <h1>הציוד</h1>
         <p>{info.usageNote} שריון לפי תאריכים, כדי שאותו פריט יוכל לצאת לכמה אירועים. לשריון: {info.contactName}{info.area ? `, ${info.area}` : ""}.</p>
-        <a className="doc-link" href="/horahot.pdf" target="_blank" rel="noreferrer">הוראות הפעלה</a>
+        <div className="hero-links">
+          {info.payboxLink ? (
+            <a className="btn primary" href={info.payboxLink} target="_blank" rel="noreferrer">קבוצת פייבוקס</a>
+          ) : null}
+          <a className="doc-link" href="/horahot.pdf" target="_blank" rel="noreferrer">הוראות הפעלה</a>
+        </div>
       </section>
       <div className="note safety">{generalSafety}</div>
       <div className="filters">
