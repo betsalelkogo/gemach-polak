@@ -1,4 +1,5 @@
 import { isAdminRequest, jsonError } from "@/lib/auth";
+import { todayInIsrael } from "@/lib/dates";
 import { withDb } from "@/lib/store";
 import type { LoanStatus } from "@/lib/types";
 
@@ -26,6 +27,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
           throw new Error("אפשר לבטל רק שריון שעוד לא נלקח");
         }
         found.status = "cancelled";
+        return found;
+      }
+      if (action === "return") {
+        if (found.status !== "borrowed") {
+          throw new Error("אפשר לסמן החזרה רק אחרי שהמוצר נמסר");
+        }
+        found.status = "returned";
+        found.returnedAt = new Date().toISOString();
+        const today = todayInIsrael();
+        if (found.endDate > today) found.endDate = today;
         return found;
       }
       const step = action ? transitions[action] : undefined;

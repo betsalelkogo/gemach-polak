@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   const photo = form.get("photo");
   if (!loanId || !phone) return jsonError("חסרים פרטים", 400);
-  if (!(photo instanceof File)) return jsonError("בהחזרה חובה לצלם את המוצר ולהעלות את התמונה", 400);
+  if (!(photo instanceof File)) return jsonError("בהחזרה חובה להעלות תמונה של המוצר", 400);
 
   let photoUrl: string;
   try {

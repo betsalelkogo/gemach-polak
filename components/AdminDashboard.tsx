@@ -507,7 +507,19 @@ function LoanCard({ loan, onAct }: { loan: Loan; onAct: (id: string, action: str
           <button className="btn-danger" onClick={() => void onAct(loan.id, "cancel")}>ביטול</button>
         </div>
       )}
-      {loan.status === "borrowed" && <p className="muted">הפריט בחוץ. ההחזרה תיסגר כשהשואל יעלה תמונה.</p>}
+      {loan.status === "borrowed" && (
+        <div className="row">
+          <button
+            className="btn primary"
+            onClick={() => {
+              if (!window.confirm("לסמן את המוצר כהוחזר? הוא יחזור להיות זמין גם בלי תמונה מהשואל.")) return;
+              void onAct(loan.id, "return");
+            }}
+          >
+            סימון כהוחזר
+          </button>
+        </div>
+      )}
     </article>
   );
 }

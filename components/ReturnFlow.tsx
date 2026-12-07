@@ -117,7 +117,7 @@ export function ReturnFlow() {
   async function sendBack(loanId: string, file: File | undefined) {
     setError("");
     if (!file) {
-      setError("בהחזרה חובה לצלם את המוצר ולהעלות את התמונה");
+      setError("בהחזרה חובה להעלות תמונה של המוצר");
       return;
     }
     setBusyId(loanId);
@@ -229,11 +229,10 @@ function ReturnPhoto({ busy, onSend }: { busy: boolean; onSend: (file: File) => 
   return (
     <div>
       <label className="field">
-        <span>צילום המוצר בהחזרה</span>
+        <span>תמונת המוצר בהחזרה</span>
         <input
           type="file"
           accept="image/*"
-          capture="environment"
           onChange={(event) => {
             const next = event.target.files?.[0] ?? null;
             setFile(next);
@@ -241,6 +240,7 @@ function ReturnPhoto({ busy, onSend }: { busy: boolean; onSend: (file: File) => 
           }}
         />
       </label>
+      <p className="fine">אפשר לצלם עכשיו, או לבחור תמונה שכבר שמורה בספרייה.</p>
       {preview && <img className="thumb" src={preview} alt="תצוגה לפני שליחה" />}
       <button className="btn primary" type="button" disabled={!file || busy} onClick={() => file && onSend(file)}>
         {busy ? "שולחים..." : "שליחת ההחזרה"}

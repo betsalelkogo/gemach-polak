@@ -256,7 +256,7 @@ export function Catalog() {
             <h2 id="done-title">השריון נקלט</h2>
             <p>{done.productName} שוריין ל־{formatRange(done.startDate, done.endDate)}. בפייבוקס משלמים {formatMoney(done.price + done.deposit)}: {formatMoney(done.price)} השאלה ו־{formatMoney(done.deposit)} פיקדון. הפיקדון חוזר כשהפריט מוחזר.</p>
             <div className="code">{done.code}</div>
-            <p className="muted">שמרו את הקוד. בהחזרה מזהים אתכם לפי הטלפון, מצלמים את המוצר ומעלים את התמונה.</p>
+            <p className="muted">שמרו את הקוד. בהחזרה מזהים אתכם לפי הטלפון, ומעלים תמונה מהמצלמה או מהספרייה.</p>
             <div className="note">אחרי שהמנהל יאשר את התשלום בפייבוקס, תוכלו לסמן בעצמכם שלקחתם את המוצר בהשריון שלי.</div>
             {done.payboxLink ? (
               <a className="btn primary" href={done.payboxLink} target="_blank" rel="noreferrer">פתיחת פייבוקס לתשלום</a>
